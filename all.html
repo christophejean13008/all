@@ -17,7 +17,7 @@
   .card{background:var(--card-bg);border-radius:var(--radius);overflow:hidden;cursor:pointer;box-shadow:var(--shadow);transition:transform .22s cubic-bezier(.34,1.56,.64,1),box-shadow .22s ease,background .18s ease;text-decoration:none;display:flex;flex-direction:column;animation:fadeUp .5s ease both;}
   .card:hover{transform:translateY(-8px) scale(1.025);box-shadow:0 20px 50px rgba(0,0,0,.5),0 0 0 2px var(--color);background:var(--card-hover);}
   .card:active{transform:translateY(-2px) scale(.98);}
-  .thumb-wrap{position:relative;width:100%;aspect-ratio:16/10;overflow:hidden;}
+  .thumb-wrap{position:relative;position:relative;width:100%;aspect-ratio:16/10;overflow:hidden;}
   .thumb-wrap::after{content:'';position:absolute;inset:0;background:linear-gradient(to bottom,transparent 55%,rgba(10,20,38,.65));z-index:1;}
   .thumb{width:100%;height:100%;object-fit:cover;object-position:top;display:block;transition:transform .4s ease;}
   .card:hover .thumb{transform:scale(1.06);}
@@ -25,6 +25,8 @@
   .card-body{padding:10px 14px 12px;display:flex;flex-direction:column;gap:3px;flex:1;}
   .card-title{font-family:'Fredoka One',cursive;font-size:1.05rem;color:var(--text);line-height:1.2;}
   .card-sub{font-size:.72rem;font-weight:700;color:var(--color);text-transform:uppercase;letter-spacing:.08em;}
+  .usage-count{position:absolute;top:8px;left:8px;background:rgba(0,0,0,.55);color:#fff;font-size:10px;font-weight:700;padding:2px 7px;border-radius:10px;letter-spacing:.02em;display:none;}
+  .usage-count.visible{display:block;}
   .card-arrow{margin-top:auto;padding-top:4px;font-size:.78rem;color:var(--subtext);display:flex;align-items:center;gap:5px;font-weight:600;transition:color .2s;}
   .card:hover .card-arrow{color:var(--color);}
   .card-arrow svg{transition:transform .2s;}
@@ -191,9 +193,12 @@ categories.forEach(function(cat) {
   grid.appendChild(h);
   catApps.forEach(function(app) {
     const a = document.createElement('a');
-    a.href=app.url; a.target='_blank'; a.rel='noopener'; a.className='card';
+    var appKey = slugify(app.title);
+    a.href='#'; a.rel='noopener'; a.className='card';
+    a.dataset.key = appKey;
     a.style.setProperty('--color', app.color);
-    a.innerHTML = '<div class="thumb-wrap"><img class="thumb" src="'+app.img+'" alt="'+app.title+'"><div class="badge">'+app.emoji+'</div></div><div class="card-body"><div class="card-title">'+app.title+'</div><div class="card-sub">'+app.sub+'</div><div class="card-arrow">Ouvrir <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg></div></div>';
+    a.addEventListener('click', function(e){e.preventDefault();trackAndOpen(appKey,app.url);});
+    a.innerHTML = '<div class="thumb-wrap"><img class="thumb" src="'+app.img+'" alt="'+app.title+'"><div class="badge">'+app.emoji+'</div><span class="usage-count" id="cnt-'+appKey+'"></span></div><div class="card-body"><div class="card-title">'+app.title+'</div><div class="card-sub">'+app.sub+'</div><div class="card-arrow">Ouvrir <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg></div></div>';
     grid.appendChild(a);
   });
 });
@@ -293,6 +298,48 @@ document.addEventListener('mousemove',doDrag);
 document.addEventListener('touchmove',doDrag,{passive:false});
 document.addEventListener('mouseup',endDrag);
 document.addEventListener('touchend',endDrag);
+
+  // ── Firebase tracking ──────────────────────────────────
+  var DB = 'https://boussoleebep-stats-default-rtdb.europe-west1.firebasedatabase.app';
+
+  function slugify(s) {
+    return s.toLowerCase()
+      .normalize('NFD').replace(/[\u0300-\u036f]/g,'')
+      .replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+  }
+
+  function trackAndOpen(key, url) {
+    fetch(DB+'/counts/'+key+'.json')
+      .then(function(r){return r.json();})
+      .then(function(n){
+        return fetch(DB+'/counts/'+key+'.json',{
+          method:'PUT',
+          headers:{'Content-Type':'application/json'},
+          body: JSON.stringify((n||0)+1)
+        });
+      })
+      .catch(function(){});
+    window.open(url,'_blank','noopener');
+  }
+
+  function loadCounts() {
+    fetch(DB+'/counts.json')
+      .then(function(r){return r.json();})
+      .then(function(data){
+        if(!data) return;
+        Object.keys(data).forEach(function(key){
+          var el = document.getElementById('cnt-'+key);
+          if(el && data[key]>0){
+            el.textContent = data[key]+' ▶';
+            el.classList.add('visible');
+          }
+        });
+      })
+      .catch(function(){});
+  }
+
+  document.addEventListener('DOMContentLoaded', loadCounts);
+  // ───────────────────────────────────────────────────────
 </script>
 </body>
 </html>
