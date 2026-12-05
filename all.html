@@ -285,9 +285,15 @@ const ag = document.getElementById('adapt-grid');
 var allAdaptApps = adaptApps.concat(apps.filter(function(a){return a.cat==='adaptation';}));
 allAdaptApps.forEach(function(app) {
   const a = document.createElement('a');
+  var appKey = slugify(app.title);
   a.href=app.url; a.target='_blank'; a.rel='noopener'; a.className='card';
   a.style.setProperty('--color', app.color);
-  a.innerHTML = '<div class="thumb-wrap"><img class="thumb" src="'+app.img+'" alt="'+app.title+'"><div class="badge">'+app.emoji+'</div></div><div class="card-body"><div class="card-title">'+app.title+'</div><div class="card-sub">'+app.sub+'</div><div class="card-arrow">Ouvrir <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg></div></div>';
+  a.setAttribute('data-key', appKey);
+  a.innerHTML = '<div class="thumb-wrap"><img class="thumb" src="'+app.img+'" alt="'+app.title+'"><div class="badge">'+app.emoji+'</div></div><div class="card-body"><div class="card-title">'+app.title+'</div><div class="card-sub">'+app.sub+'</div><span class="card-count" id="cnt-'+appKey+'"></span><div class="card-arrow">Ouvrir <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg></div></div>';
+  a.addEventListener('click',function(){
+    var k=this.getAttribute('data-key');
+    fetch('https://boussoleebep-stats-default-rtdb.europe-west1.firebasedatabase.app/counts/'+k+'.json').then(function(r){return r.json();}).then(function(n){return fetch('https://boussoleebep-stats-default-rtdb.europe-west1.firebasedatabase.app/counts/'+k+'.json',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify((n||0)+1)});}).catch(function(){});
+  });
   ag.appendChild(a);
 });
 </script>
