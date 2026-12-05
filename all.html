@@ -28,6 +28,7 @@
   .card-arrow{margin-top:auto;padding-top:4px;font-size:.78rem;color:var(--subtext);display:flex;align-items:center;gap:5px;font-weight:600;transition:color .2s;}
   .card:hover .card-arrow{color:var(--color);}
   .card-arrow svg{transition:transform .2s;}
+  .card-count{font-size:.62rem;font-weight:700;color:var(--subtext);display:block;margin-top:2px;min-height:.85rem;}
   .card:hover .card-arrow svg{transform:translateX(4px);}
   @keyframes fadeUp{from{opacity:0;transform:translateY(30px)}to{opacity:1;transform:translateY(0)}}
   .card:nth-child(1){animation-delay:0.05s;}
@@ -191,12 +192,29 @@ categories.forEach(function(cat) {
   grid.appendChild(h);
   catApps.forEach(function(app) {
     const a = document.createElement('a');
+    var appKey = slugify(app.title);
     a.href=app.url; a.target='_blank'; a.rel='noopener'; a.className='card';
     a.style.setProperty('--color', app.color);
-    a.innerHTML = '<div class="thumb-wrap"><img class="thumb" src="'+app.img+'" alt="'+app.title+'"><div class="badge">'+app.emoji+'</div></div><div class="card-body"><div class="card-title">'+app.title+'</div><div class="card-sub">'+app.sub+'</div><div class="card-arrow">Ouvrir <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg></div></div>';
+    a.setAttribute('data-key', appKey);
+    a.innerHTML = '<div class="thumb-wrap"><img class="thumb" src="'+app.img+'" alt="'+app.title+'"><div class="badge">'+app.emoji+'</div></div><div class="card-body"><div class="card-title">'+app.title+'</div><div class="card-sub">'+app.sub+'</div><span class="card-count" id="cnt-'+appKey+'"></span><div class="card-arrow">Ouvrir <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg></div></div>';
+    a.addEventListener('click',function(){
+      var k=this.getAttribute('data-key');
+      fetch('https://boussoleebep-stats-default-rtdb.europe-west1.firebasedatabase.app/counts/'+k+'.json').then(function(r){return r.json();}).then(function(n){return fetch('https://boussoleebep-stats-default-rtdb.europe-west1.firebasedatabase.app/counts/'+k+'.json',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify((n||0)+1)});}).catch(function(){});
+    });
     grid.appendChild(a);
   });
 });
+function slugify(s){return s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');}
+function loadCounts(){
+  fetch('https://boussoleebep-stats-default-rtdb.europe-west1.firebasedatabase.app/counts.json').then(function(r){return r.json();}).then(function(d){
+    if(!d)return;
+    Object.keys(d).forEach(function(k){
+      var el=document.getElementById('cnt-'+k);
+      if(el&&d[k])el.textContent='\u{1F441}\u00a0'+Number(d[k]).toLocaleString('fr-FR');
+    });
+  }).catch(function(){});
+}
+document.addEventListener('DOMContentLoaded',loadCounts);
 </script>
 
 <script>
